@@ -151,7 +151,41 @@ th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 
 .danger { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; padding-top: 1rem; border-top: 1px solid var(--line); }
 
+/* Mobile : barre de navigation en bas, zones tactiles confortables, tableaux en cartes */
+@media (pointer: coarse) {
+  button, input, select { min-height: 2.75rem; }
+  button.link { display: inline-flex; align-items: center; }
+  .topbar nav a { padding: 0.6rem 0; }
+}
+
+@media (max-width: 700px) {
+  .topbar-inner { padding-top: calc(0.6rem + env(safe-area-inset-top)); }
+  .topbar nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .topbar nav a {
+    text-align: center; font-size: 0.85rem; padding: 0.85rem 0.25rem; min-height: 3rem;
+    border-bottom: 0; border-top: 3px solid transparent;
+  }
+  .topbar nav a.active { border-top-color: var(--accent); }
+  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .grid-form { grid-template-columns: 1fr; }
+  .row-buttons { flex-wrap: wrap; }
+}
+
 @media (max-width: 560px) {
+  table.cards thead { display: none; }
+  table.cards tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1rem;
+    padding: 0.7rem 0; border-bottom: 1px solid var(--line);
+  }
+  table.cards td { border: 0; padding: 0; white-space: normal; }
+  table.cards td::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--muted); }
+  table.cards td:last-child { grid-column: 1 / -1; }
+  table.cards td:last-child::before { content: none; }
   .session { grid-template-columns: 1fr auto; }
   .session .when { grid-column: 1 / -1; }
   .figures dd { font-size: 1.9rem; }

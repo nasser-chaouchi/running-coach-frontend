@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import WakeBanner from './WakeBanner';
 
 const links = [
-  { to: '/', label: 'Tableau de bord', end: true },
+  { to: '/', label: 'Accueil', end: true },
   { to: '/activities', label: 'Activités' },
   { to: '/plan', label: 'Plan' },
   { to: '/settings', label: 'Réglages' },

@@ -94,3 +94,14 @@ export interface GeneratePlanBody {
   days_per_week?: number;
   current_weekly_km?: number | null;
 }
+
+export interface CorosStatus {
+  connected: boolean;
+  mcp_url: string;
+  last_synced_at: string | null;
+}
+
+export interface ImportResult {
+  created: number;
+  updated: number;
+}

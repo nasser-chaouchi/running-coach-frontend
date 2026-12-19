@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Empty, ErrorMessage, Loading } from '../components/Status';
 import { useAsync } from '../hooks/useAsync';
 import { formatDate, formatDuration, formatKm, formatPace } from '../lib/format';
@@ -12,6 +13,9 @@ function nowLocalInput(): string {
 
 export default function Activities() {
   const list = useAsync((s) => api.listActivities(s));
+  const coros = useAsync((s) => api.corosStatus(s));
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [when, setWhen] = useState(nowLocalInput);
   const [km, setKm] = useState('');
   const [minutes, setMinutes] = useState('');
@@ -41,6 +45,21 @@ export default function Activities() {
     }
   }
 
+  async function syncCoros() {
+    setSyncing(true);
+    setError(null);
+    setSyncMessage(null);
+    try {
+      const r = await api.corosSync();
+      setSyncMessage(`${r.created} nouvelle(s) activité(s), ${r.updated} mise(s) à jour.`);
+      list.reload();
+    } catch (err) {
+      setError(err as Error);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   async function remove(id: string) {
     if (!window.confirm('Supprimer cette activité ?')) return;
     try {
@@ -53,7 +72,17 @@ export default function Activities() {
 
   return (
     <div className="page">
-      <h1>Activités</h1>
+      <div className="row">
+        <h1>Activités</h1>
+        {coros.data?.connected ? (
+          <button type="button" disabled={syncing} onClick={() => void syncCoros()}>
+            {syncing ? 'Synchronisation…' : 'Synchroniser COROS'}
+          </button>
+        ) : (
+          coros.data && <Link to="/settings">Connecter COROS</Link>
+        )}
+      </div>
+      {syncMessage && <div className="notice" role="status">{syncMessage}</div>}
 
       <section>
         <h2>Ajouter une sortie</h2>
@@ -84,18 +113,18 @@ export default function Activities() {
         {list.data && list.data.length === 0 && <Empty>Aucune activité enregistrée.</Empty>}
         {list.data && list.data.length > 0 && (
           <div className="table-wrap">
-            <table>
+            <table className="cards">
               <thead>
                 <tr><th>Date</th><th>Distance</th><th>Durée</th><th>Allure</th><th>FC moy.</th><th /></tr>
               </thead>
               <tbody>
                 {list.data.map((a) => (
                   <tr key={a.id}>
-                    <td>{formatDate(a.started_at)}</td>
-                    <td>{formatKm(a.distance_m)}</td>
-                    <td>{formatDuration(a.duration_s)}</td>
-                    <td>{formatPace(a.pace_s_per_km)}</td>
-                    <td>{a.avg_hr ?? '–'}</td>
+                    <td data-label="Date">{formatDate(a.started_at)}</td>
+                    <td data-label="Distance">{formatKm(a.distance_m)}</td>
+                    <td data-label="Durée">{formatDuration(a.duration_s)}</td>
+                    <td data-label="Allure">{formatPace(a.pace_s_per_km)}</td>
+                    <td data-label="FC moy.">{a.avg_hr ?? '–'}</td>
                     <td><button type="button" className="link" onClick={() => void remove(a.id)}>Supprimer</button></td>
                   </tr>
                 ))}

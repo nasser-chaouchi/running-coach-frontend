@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorMessage, Loading } from '../components/Status';
 import { useAsync } from '../hooks/useAsync';
-import { formatPaceInput, parsePace } from '../lib/format';
+import { formatDate, formatPaceInput, parsePace } from '../lib/format';
 import { api } from '../services/api';
 
 const toNumber = (v: string): number | null => (v.trim() === '' ? null : Number(v));
@@ -18,6 +19,60 @@ export default function Settings() {
   const [error, setError] = useState<Error | null>(null);
   const [saved, setSaved] = useState(false);
   const [alsoAccount, setAlsoAccount] = useState(false);
+
+  const coros = useAsync((s) => api.corosStatus(s));
+  const [params, setParams] = useSearchParams();
+  const [syncing, setSyncing] = useState(false);
+  const [corosMessage, setCorosMessage] = useState<string | null>(null);
+  const returned = useRef(false);
+
+  async function syncCoros(prefix = '') {
+    setSyncing(true);
+    setError(null);
+    setCorosMessage(null);
+    try {
+      const r = await api.corosSync();
+      setCorosMessage(`${prefix}${r.created} nouvelle(s) activité(s), ${r.updated} mise(s) à jour.`);
+      coros.reload();
+    } catch (err) {
+      setError(err as Error);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function connectCoros() {
+    setError(null);
+    try {
+      const { authorization_url } = await api.corosConnect();
+      window.location.assign(authorization_url); // redirection pleine page : fonctionne sur mobile
+    } catch (err) {
+      setError(err as Error);
+    }
+  }
+
+  async function disconnectCoros() {
+    if (!window.confirm('Déconnecter votre compte COROS ? Vos activités déjà importées sont conservées.')) return;
+    try {
+      await api.corosDisconnect();
+      setCorosMessage(null);
+      coros.reload();
+    } catch (err) {
+      setError(err as Error);
+    }
+  }
+
+  // Retour de COROS : #/settings?coros=connected (ou error)
+  useEffect(() => {
+    const result = params.get('coros');
+    if (!result || returned.current) return;
+    returned.current = true;
+    const reason = params.get('reason');
+    setParams({}, { replace: true });
+    if (result === 'connected') void syncCoros('Compte COROS connecté. ');
+    else setError(new Error(`Connexion COROS impossible (${reason ?? 'erreur'}). Réessayez.`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const p = profile.data;
@@ -106,6 +161,42 @@ export default function Settings() {
           <button type="submit" className="primary">Enregistrer</button>
         </form>
         {saved && <div className="notice" role="status">Profil enregistré.</div>}
+      </section>
+
+      <section>
+        <h2>Compte COROS</h2>
+        {coros.error && <ErrorMessage error={coros.error} onRetry={coros.reload} />}
+        {coros.data && !coros.data.connected && (
+          <>
+            <p className="muted">
+              Connectez votre compte COROS : vos activités sont importées automatiquement. Vous
+              autorisez l’accès sur le site de COROS ; votre mot de passe n’est jamais vu par l’appli.
+            </p>
+            <button type="button" className="primary" onClick={() => void connectCoros()}>
+              Connecter mon compte COROS
+            </button>
+          </>
+        )}
+        {coros.data?.connected && (
+          <>
+            <p>
+              Compte COROS connecté.{' '}
+              <span className="muted">
+                {coros.data.last_synced_at
+                  ? `Dernière synchronisation : ${formatDate(coros.data.last_synced_at)}.`
+                  : 'Pas encore synchronisé.'}
+              </span>
+            </p>
+            <div className="row-buttons">
+              <button type="button" className="primary" disabled={syncing} onClick={() => void syncCoros()}>
+                {syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}
+              </button>
+              <button type="button" onClick={() => void disconnectCoros()}>Déconnecter</button>
+            </div>
+          </>
+        )}
+        {syncing && <p className="muted" role="status">Import en cours, cela peut prendre une minute.</p>}
+        {corosMessage && <div className="notice" role="status">{corosMessage}</div>}
       </section>
 
       <section>

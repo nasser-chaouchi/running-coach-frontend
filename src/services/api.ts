@@ -2,7 +2,9 @@ import { config } from '../config';
 import type {
   Activity,
   Adaptation,
+  CorosStatus,
   GeneratePlanBody,
+  ImportResult,
   LoadPoint,
   NewActivity,
   Plan,
@@ -190,5 +192,11 @@ export const api = {
     request<PlanDetail>('/plans/generate', { ...json('POST', body), timeoutMs: 40_000 }),
   patchSession: (id: string, status: SessionStatus) =>
     request<PlannedSession>(`/sessions/${id}`, json('PATCH', { status })),
+  corosStatus: (signal?: AbortSignal) => request<CorosStatus>('/coros/status', { signal }),
+  corosConnect: () =>
+    request<{ authorization_url: string }>('/coros/connect', { ...json('POST'), timeoutMs: 40_000 }),
+  corosSync: () => request<ImportResult>('/coros/sync', { ...json('POST'), timeoutMs: 90_000 }),
+  corosDisconnect: () => request<void>('/coros/connection', json('DELETE')),
+
   adaptPlan: (id: string) => request<Adaptation | null>(`/plans/${id}/adapt`, json('POST')),
 };
